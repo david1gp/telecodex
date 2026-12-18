@@ -22,7 +22,7 @@
     "build": "bun check",
     "start": "bun run src/index.ts",
     "test": "bun test",
-    "format": "biome format --write src test package.json tsconfig.json biome.json"
+    "format": "biome format --write ."
   },
   "dependencies": {
     "@grammyjs/auto-retry": "^2.0.2",
@@ -30,7 +30,7 @@
     "grammy": "^1.42.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
+    "@biomejs/biome": "^2.6.11",
     "@types/better-sqlite3": "^7.6.13",
     "@types/bun": "^1.3.13",
     "@types/node": "^25.6.0",
