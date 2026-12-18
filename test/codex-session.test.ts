@@ -837,6 +837,7 @@ describe("CodexSessionService", () => {
     })
 
     thread.runStreamed.mockImplementationOnce(async () => ({
+      // biome-ignore lint/correctness/useYield: mock stream must be an async iterable that yields no events, only waits on blocker
       events: (async function* () {
         await blocker
       })(),

@@ -7,6 +7,7 @@
 ## SDK Comparison
 
 ### Pi SDK (`@earendil-works/pi-coding-agent`)
+
 - **In-process**: Creates an `AgentSession` object directly in the Node.js process
 - **Event system**: `session.subscribe()` with typed events (`message_update`, `tool_execution_start/update/end`, `agent_end`)
 - **Session management**: `SessionManager` with JSONL files under `~/.pi/agent/sessions/`
@@ -15,6 +16,7 @@
 - **Session listing**: `SessionManager.listAll()` — returns all sessions across workspaces
 
 ### Codex SDK (`@openai/codex-sdk`)
+
 - **Subprocess**: Spawns the `codex` Rust binary, communicates via JSONL over stdin/stdout
 - **Event system**: Async generator yielding `ThreadEvent` objects (`thread.started`, `turn.started/completed/failed`, `item.started/updated/completed`)
 - **Thread management**: SQLite database under `~/.codex/` (not JSONL files)
@@ -24,26 +26,28 @@
 
 ## Architecture Mapping
 
-| TelePi Feature | Pi SDK Mechanism | Codex SDK Equivalent |
-|---|---|---|
-| Start session | `createAgentSession()` | `codex.startThread()` |
-| Send prompt | `session.prompt(text)` | `thread.run(input)` or `thread.runStreamed(input)` |
-| Stream text deltas | `subscribe → message_update/text_delta` | `runStreamed() → item.started/updated/completed` (type: `agent_message`) |
+| TelePi Feature        | Pi SDK Mechanism                              | Codex SDK Equivalent                                                                                         |
+| --------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Start session         | `createAgentSession()`                        | `codex.startThread()`                                                                                        |
+| Send prompt           | `session.prompt(text)`                        | `thread.run(input)` or `thread.runStreamed(input)`                                                           |
+| Stream text deltas    | `subscribe → message_update/text_delta`       | `runStreamed() → item.started/updated/completed` (type: `agent_message`)                                     |
 | Tool execution events | `subscribe → tool_execution_start/update/end` | `runStreamed() → item.started/updated/completed` (type: `command_execution`, `file_change`, `mcp_tool_call`) |
-| Agent done | `subscribe → agent_end` | `runStreamed() → turn.completed` |
-| Abort | `session.abort()` | `TurnOptions.signal` (AbortController) |
-| Resume session | `SessionManager.open(path)` | `codex.resumeThread(threadId)` |
-| List sessions | `SessionManager.listAll()` | ❌ **Not available in SDK** — would need to read SQLite DB or shell out to `codex resume --all` |
-| Switch model | `session.setModel(model)` | Create new thread with different `ThreadOptions.model` |
-| New session | `session.newSession()` | `codex.startThread()` (new Thread object) |
-| Working directory | `createCodingTools(workspace)` | `ThreadOptions.workingDirectory` |
+| Agent done            | `subscribe → agent_end`                       | `runStreamed() → turn.completed`                                                                             |
+| Abort                 | `session.abort()`                             | `TurnOptions.signal` (AbortController)                                                                       |
+| Resume session        | `SessionManager.open(path)`                   | `codex.resumeThread(threadId)`                                                                               |
+| List sessions         | `SessionManager.listAll()`                    | ❌ **Not available in SDK** — would need to read SQLite DB or shell out to `codex resume --all`              |
+| Switch model          | `session.setModel(model)`                     | Create new thread with different `ThreadOptions.model`                                                       |
+| New session           | `session.newSession()`                        | `codex.startThread()` (new Thread object)                                                                    |
+| Working directory     | `createCodingTools(workspace)`                | `ThreadOptions.workingDirectory`                                                                             |
 
 ## Key Differences & Challenges
 
 ### 1. **Event Granularity** — Medium Effort
+
 Pi provides fine-grained `text_delta` streaming events. Codex SDK provides `item.started` / `item.updated` / `item.completed` events for `agent_message` items. The `item.updated` event on an `agent_message` contains the accumulated `text` field — you'd need to diff consecutive updates to extract deltas for Telegram's streaming edit approach.
 
 **However**, looking at the item types:
+
 - `agent_message` → final text response (analogous to Pi's `message_update/text_delta`)
 - `command_execution` → shell command + aggregated output (analogous to Pi's `tool_execution_*`)
 - `file_change` → file edits with diffs (new — Pi doesn't have this as a separate event)
@@ -53,28 +57,36 @@ Pi provides fine-grained `text_delta` streaming events. Codex SDK provides `item
 - `web_search` → web search queries
 
 ### 2. **Session/Thread Listing** — Significant Gap
+
 The Codex SDK has **no API to list existing threads**. Thread metadata is stored in SQLite (`~/.codex/state_*.sqlite`). Options:
+
 - **Option A**: Read the SQLite DB directly (fragile, may break across versions)
 - **Option B**: Shell out to `codex resume --all --json` ... but this is an interactive TUI command, not a JSONL-emitting one
 - **Option C**: Skip cross-session browsing initially; only support starting new threads and resuming by ID
 - **Option D**: Use the experimental `app-server` protocol which likely has a `thread/list` API
 
 ### 3. **Model Switching** — Different Pattern
+
 Pi allows `session.setModel()` mid-session. Codex sets the model at thread/Codex instantiation. To switch models, you'd likely need to create a new `Thread` with the desired model. This is fine since `resumeThread(id)` can carry a new model config.
 
 ### 4. **No In-Process Tool Scoping**
-Pi's `createCodingTools(workspace)` runs tools in-process. Codex's tools run inside the sandboxed subprocess. This is actually *simpler* for TeleCodex — you just set `workingDirectory` and the sandbox handles the rest.
+
+Pi's `createCodingTools(workspace)` runs tools in-process. Codex's tools run inside the sandboxed subprocess. This is actually _simpler_ for TeleCodex — you just set `workingDirectory` and the sandbox handles the rest.
 
 ### 5. **Handoff Story** — Different but Doable
+
 Pi sessions use JSONL files; Codex uses SQLite + thread IDs. Handoff would work via thread ID:
-- TeleCodex → CLI: `codex resume <thread-id>`  
+
+- TeleCodex → CLI: `codex resume <thread-id>`
 - CLI → TeleCodex: Pass thread ID to TeleCodex, call `codex.resumeThread(id)`
 
 ### 6. **Authentication**
+
 Codex supports ChatGPT login (OAuth) or API key (`CODEX_API_KEY`). The SDK accepts `apiKey` in `CodexOptions`. TeleCodex would need to configure this.
 
 ### 7. **Sandbox Modes**
-Codex has built-in sandboxing (`read-only`, `workspace-write`, `danger-full-access`). TeleCodex running on a server would likely want `workspace-write` or `danger-full-access` (since the Telegram user is trusted and the server *is* the sandbox).
+
+Codex has built-in sandboxing (`read-only`, `workspace-write`, `danger-full-access`). TeleCodex running on a server would likely want `workspace-write` or `danger-full-access` (since the Telegram user is trusted and the server _is_ the sandbox).
 
 ## Proposed Architecture
 
@@ -95,6 +107,7 @@ Telegram ←→ Grammy bot (auto-retry, HTML formatting, inline keyboards)
 ## Implementation Plan
 
 ### Phase 1: Core (MVP)
+
 1. **`codex-session.ts`** — Wrapper around `Codex` + `Thread`:
    - `startThread(workspace)` → creates new thread with `workingDirectory`
    - `prompt(text)` → calls `thread.runStreamed(text)`, processes events
@@ -114,6 +127,7 @@ Telegram ←→ Grammy bot (auto-retry, HTML formatting, inline keyboards)
 3. **Config**: `CODEX_API_KEY` or ChatGPT login, `TELEGRAM_BOT_TOKEN`, workspace, model, sandbox mode
 
 ### Phase 2: Session Management
+
 4. **`/sessions`** — Either:
    - Parse SQLite directly (risky but complete)
    - Maintain our own session registry (thread_id → workspace mapping)
@@ -124,10 +138,12 @@ Telegram ←→ Grammy bot (auto-retry, HTML formatting, inline keyboards)
 6. **Resume** — `codex.resumeThread(threadId)` with new prompt
 
 ### Phase 3: Handoff
+
 7. **`/handback`** — Send `codex resume <thread-id>` command
 8. **Pi CLI extension equivalent** — A Codex config/hook that launches TeleCodex with a thread ID
 
 ### Phase 4: Extras
+
 9. **Richer tool display**: File changes (with diff info), todo lists, web search results
 10. **Model picker**: List models from Codex config
 11. **Image support**: Forward Telegram images via `UserInput[{type:"local_image"}]`
@@ -148,15 +164,15 @@ Telegram ←→ Grammy bot (auto-retry, HTML formatting, inline keyboards)
 
 ## Effort Estimate
 
-| Component | Effort | Notes |
-|---|---|---|
-| Core session wrapper | **Low** | SDK is clean, good 1:1 mapping |
-| Event-to-Telegram streaming | **Medium** | Need to compute text deltas from accumulated text, handle multiple item types |
-| Bot commands (basic) | **Low** | 80% reusable from TelePi |
-| Session listing | **Medium-High** | No SDK API; needs workaround |
-| Handoff (both directions) | **Medium** | Thread IDs instead of file paths |
-| Markdown→HTML formatting | **Low** | Reuse `format.ts` entirely |
-| Total | **~2-3 days** for MVP, **~1 week** for feature parity |
+| Component                   | Effort                                                | Notes                                                                         |
+| --------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Core session wrapper        | **Low**                                               | SDK is clean, good 1:1 mapping                                                |
+| Event-to-Telegram streaming | **Medium**                                            | Need to compute text deltas from accumulated text, handle multiple item types |
+| Bot commands (basic)        | **Low**                                               | 80% reusable from TelePi                                                      |
+| Session listing             | **Medium-High**                                       | No SDK API; needs workaround                                                  |
+| Handoff (both directions)   | **Medium**                                            | Thread IDs instead of file paths                                              |
+| Markdown→HTML formatting    | **Low**                                               | Reuse `format.ts` entirely                                                    |
+| Total                       | **~2-3 days** for MVP, **~1 week** for feature parity |
 
 ## Open Questions
 

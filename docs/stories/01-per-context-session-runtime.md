@@ -86,4 +86,3 @@ Do not copy competitor command surfaces wholesale. Reuse their session-scoping a
 - Decide whether persistence should be JSON on disk or SQLite. JSON is simpler; SQLite scales better once story 03 introduces richer topic metadata.
 - The current `CodexSessionService` API is small, so this refactor should stay incremental. Avoid turning it into a generic framework.
 - If multiple allowed users are present later, story 01 should keep the runtime ready for that, but ACL roles are out of scope here.
-

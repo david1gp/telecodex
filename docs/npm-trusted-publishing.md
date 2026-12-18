@@ -7,6 +7,7 @@ This document explains the release automation process used in TelePi and how to 
 Publish TeleCodex from GitHub Actions without storing a long-lived `NPM_TOKEN` secret.
 
 The recommended approach uses:
+
 - **npm Trusted Publishing**
 - a **tag-driven GitHub Actions workflow**
 - optional **GitHub Release assets**
@@ -14,6 +15,7 @@ The recommended approach uses:
 ## Reference implementation
 
 Use TelePi as the concrete reference implementation:
+
 - repo: `benedict2310/TelePi`
 - workflow: `.github/workflows/release.yml`
 
@@ -88,6 +90,7 @@ Key publish step:
 ```
 
 Why this matters:
+
 - `id-token: write` enables npm Trusted Publishing
 - `--provenance` uses GitHub's OIDC-based publish provenance
 - prereleases like `v0.2.0-beta.1` can publish to npm `next`
@@ -111,6 +114,7 @@ Why this matters:
 ## Maintainer note
 
 Once TeleCodex adopts this setup, document the release flow in:
+
 - `README.md`
 - `AGENTS.md`
 - `.github/workflows/release.yml`
