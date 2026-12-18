@@ -30,68 +30,71 @@ TeleCodex is a Telegram bridge for the OpenAI Codex CLI SDK. It keeps a Codex th
 - The Codex CLI installed and authenticated on the host:
   - API key auth: set `CODEX_API_KEY`
   - ChatGPT login: `codex login` on the machine, or use `/login` from Telegram
-- *(Optional)* `ffmpeg` — required for local voice transcription via parakeet-coreml
-- *(Optional)* `OPENAI_API_KEY` — enables OpenAI Whisper as a voice transcription fallback
+- _(Optional)_ `ffmpeg` — required for local voice transcription via parakeet-coreml
+- _(Optional)_ `OPENAI_API_KEY` — enables OpenAI Whisper as a voice transcription fallback
 
 ## Setup
 
 1. Install dependencies:
+
    ```bash
    npm install
    ```
 
 2. Copy the example environment file:
+
    ```bash
    cp .env.example .env
    ```
 
 3. Fill in `.env`:
 
-   | Variable | Required | Description |
-   |---|---|---|
-   | `TELEGRAM_BOT_TOKEN` | ✅ | Bot token from @BotFather |
-   | `TELEGRAM_ALLOWED_USER_IDS` | ✅ | Comma-separated Telegram user IDs |
-   | `CODEX_API_KEY` | — | API key for Codex (alternative to ChatGPT login) |
-   | `CODEX_MODEL` | — | Default model, e.g. `gpt-5.4`, `o3` |
-   | `CODEX_SANDBOX_MODE` | — | `read-only`, `workspace-write` *(default)*, `danger-full-access` |
-   | `CODEX_APPROVAL_POLICY` | — | `never` *(default)*, `on-request`, `on-failure`, `untrusted` |
-   | `CODEX_LAUNCH_PROFILES_JSON` | — | Optional JSON array of named launch profiles for `/launch_profiles` |
-   | `CODEX_DEFAULT_LAUNCH_PROFILE` | — | Default launch profile id (defaults to `default`) |
-   | `ENABLE_UNSAFE_LAUNCH_PROFILES` | — | Set to `true` to allow extra `danger-full-access` launch profiles |
-   | `TOOL_VERBOSITY` | — | `all`, `summary` *(default)*, `errors-only`, `none` |
-   | `SHOW_LAUNCH_BEHAVIOR` | — | Show sandbox/approval details in session status messages (`true` by default) |
-   | `SHOW_TURN_TOKEN_USAGE` | — | Show the per-turn `in/cached/out` footer in final replies (`false` by default) |
-   | `MAX_FILE_SIZE` | — | Max upload size in bytes (default `20971520` = 20 MB) |
-   | `ENABLE_TELEGRAM_LOGIN` | — | Allow `/login` and `/logout` from Telegram (`true` by default) |
-   | `ENABLE_TELEGRAM_REACTIONS` | — | Enable Telegram emoji reactions like 👀 / 👍 (`false` by default) |
-   | `OPENAI_API_KEY` | — | Enables OpenAI Whisper voice transcription fallback |
+   | Variable                        | Required | Description                                                                    |
+   | ------------------------------- | -------- | ------------------------------------------------------------------------------ |
+   | `TELEGRAM_BOT_TOKEN`            | ✅       | Bot token from @BotFather                                                      |
+   | `TELEGRAM_ALLOWED_USER_IDS`     | ✅       | Comma-separated Telegram user IDs                                              |
+   | `CODEX_API_KEY`                 | —        | API key for Codex (alternative to ChatGPT login)                               |
+   | `CODEX_MODEL`                   | —        | Default model, e.g. `gpt-5.4`, `o3`                                            |
+   | `CODEX_SANDBOX_MODE`            | —        | `read-only`, `workspace-write` _(default)_, `danger-full-access`               |
+   | `CODEX_APPROVAL_POLICY`         | —        | `never` _(default)_, `on-request`, `on-failure`, `untrusted`                   |
+   | `CODEX_LAUNCH_PROFILES_JSON`    | —        | Optional JSON array of named launch profiles for `/launch_profiles`            |
+   | `CODEX_DEFAULT_LAUNCH_PROFILE`  | —        | Default launch profile id (defaults to `default`)                              |
+   | `ENABLE_UNSAFE_LAUNCH_PROFILES` | —        | Set to `true` to allow extra `danger-full-access` launch profiles              |
+   | `TOOL_VERBOSITY`                | —        | `all`, `summary` _(default)_, `errors-only`, `none`                            |
+   | `SHOW_LAUNCH_BEHAVIOR`          | —        | Show sandbox/approval details in session status messages (`true` by default)   |
+   | `SHOW_TURN_TOKEN_USAGE`         | —        | Show the per-turn `in/cached/out` footer in final replies (`false` by default) |
+   | `MAX_FILE_SIZE`                 | —        | Max upload size in bytes (default `20971520` = 20 MB)                          |
+   | `ENABLE_TELEGRAM_LOGIN`         | —        | Allow `/login` and `/logout` from Telegram (`true` by default)                 |
+   | `ENABLE_TELEGRAM_REACTIONS`     | —        | Enable Telegram emoji reactions like 👀 / 👍 (`false` by default)              |
+   | `OPENAI_API_KEY`                | —        | Enables OpenAI Whisper voice transcription fallback                            |
 
 4. Start the bot:
+
    ```bash
    bun run dev
    ```
 
 ## Telegram Commands
 
-| Command | Description |
-|---|---|
-| `/start` | Welcome & status (concise for returning users) |
-| `/help` | Grouped command reference |
-| `/new` | Start a fresh thread (workspace picker if multiple workspaces) |
-| `/session` | Current thread ID, workspace, model, effort, and token totals |
-| `/sessions` | Browse recent threads grouped by workspace; tap to switch |
-| `/switch <id>` | Switch directly to a thread by ID |
-| `/retry` | Resend the last prompt |
-| `/abort` | Cancel the current turn |
+| Command            | Description                                                                |
+| ------------------ | -------------------------------------------------------------------------- |
+| `/start`           | Welcome & status (concise for returning users)                             |
+| `/help`            | Grouped command reference                                                  |
+| `/new`             | Start a fresh thread (workspace picker if multiple workspaces)             |
+| `/session`         | Current thread ID, workspace, model, effort, and token totals              |
+| `/sessions`        | Browse recent threads grouped by workspace; tap to switch                  |
+| `/switch <id>`     | Switch directly to a thread by ID                                          |
+| `/retry`           | Resend the last prompt                                                     |
+| `/abort`           | Cancel the current turn                                                    |
 | `/launch_profiles` | Select launch profile for new or reattached threads (`/launch` alias kept) |
-| `/model` | View and change the model |
-| `/effort` | Set reasoning effort: `minimal` · `low` · `medium` · `high` · `xhigh` |
-| `/auth` | Check authentication status |
-| `/login` | Start Codex device-auth flow from Telegram |
-| `/logout` | Sign out of Codex |
-| `/voice` | Check voice transcription backend status |
-| `/handback` | Print `codex resume <id>` for CLI handoff |
-| `/attach <id>` | Bind an existing Codex thread to this forum topic |
+| `/model`           | View and change the model                                                  |
+| `/effort`          | Set reasoning effort: `minimal` · `low` · `medium` · `high` · `xhigh`      |
+| `/auth`            | Check authentication status                                                |
+| `/login`           | Start Codex device-auth flow from Telegram                                 |
+| `/logout`          | Sign out of Codex                                                          |
+| `/voice`           | Check voice transcription backend status                                   |
+| `/handback`        | Print `codex resume <id>` for CLI handoff                                  |
+| `/attach <id>`     | Bind an existing Codex thread to this forum topic                          |
 
 ### Voice, image & file input
 
@@ -101,12 +104,12 @@ TeleCodex is a Telegram bridge for the OpenAI Codex CLI SDK. It keeps a Codex th
 
 ### Tool verbosity
 
-| Mode | What you see |
-|---|---|
-| `all` | Every tool start, streaming output, and result |
-| `summary` *(default)* | A short grouped footer such as `Tools used: 3x bash, 2x subagents, web_fetch` |
-| `errors-only` | Only failed tool calls |
-| `none` | Silent |
+| Mode                  | What you see                                                                  |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `all`                 | Every tool start, streaming output, and result                                |
+| `summary` _(default)_ | A short grouped footer such as `Tools used: 3x bash, 2x subagents, web_fetch` |
+| `errors-only`         | Only failed tool calls                                                        |
+| `none`                | Silent                                                                        |
 
 Per-turn token usage is hidden by default. Set `SHOW_TURN_TOKEN_USAGE=true` if you want the `in / cached / out` footer appended to final replies.
 
@@ -122,6 +125,7 @@ Launch behavior is shown by default in session status messages. Set `SHOW_LAUNCH
   - `Full Access` when `ENABLE_UNSAFE_LAUNCH_PROFILES=true`
 - `Workspace Write` is not listed separately because it is already the default behavior in the shipped config
 - Optional extra profiles can be configured with `CODEX_LAUNCH_PROFILES_JSON`, for example:
+
   ```json
   [
     { "id": "readonly", "label": "Read Only", "sandboxMode": "read-only", "approvalPolicy": "never" },
@@ -165,6 +169,7 @@ Each context has independent busy-state tracking, so a running prompt in one top
 
 1. Run `/handback` in Telegram
 2. TeleCodex replies with:
+
    ```bash
    cd '/path/to/project' && codex resume 'thread-abc123'
    ```
@@ -227,6 +232,7 @@ docker compose up --build
 ```
 
 The compose file:
+
 - loads environment from `.env`
 - mounts `~/.codex` for auth state and persisted threads
 - mounts `./workspace` as `/workspace`
@@ -245,9 +251,11 @@ bun test         # run tests
 TeleCodex does not yet use the TelePi npm release pipeline, but the exact Trusted Publishing process has been documented so it can be adopted here.
 
 See:
+
 - `docs/npm-trusted-publishing.md`
 
 That playbook covers:
+
 - making the package publishable on npm
 - adding a tag-driven GitHub Actions workflow
 - configuring npm Trusted Publishing

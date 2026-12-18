@@ -82,4 +82,3 @@ TeleCodex should remain simpler than those products. Focus on the minimum UX nee
 - Decide whether `/switch` should remain as a global-sounding command or be deprecated in favor of `/attach` for clarity.
 - Topic creation automation is intentionally out of scope here. This story should work inside existing Telegram topics first.
 - A later story can add a richer dashboard or environment browser once the scoped UX is stable.
-

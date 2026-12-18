@@ -94,4 +94,3 @@ OpenAI constraint to respect:
 - Decide whether archives should be unpacked in this story or deferred. The default should be "no unpacking unless explicitly configured" to avoid security surprises.
 - Telegram has message and upload size constraints; artifact sending needs a fallback path for oversize outputs.
 - If the Codex SDK later adds a first-class local-file input type, this story should still keep the workspace staging model because artifact return remains valuable.
-
