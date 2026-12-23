@@ -22,7 +22,9 @@
     "build": "bun check",
     "start": "bun run src/index.ts",
     "test": "bun test",
-    "format": "biome format --write ."
+    "format": "bun fmt --no-script",
+    "format:check": "bun fmt --no-script --check",
+    "lint": "bun lint --no-script"
   },
   "dependencies": {
     "@grammyjs/auto-retry": "^2.0.2",
@@ -30,7 +32,6 @@
     "grammy": "^1.42.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
     "@types/better-sqlite3": "^7.6.13",
     "@types/bun": "^1.3.13",
     "@types/node": "^25.6.0",
@@ -39,10 +40,5 @@
   "optionalDependencies": {
     "better-sqlite3": "^12.9.0",
     "parakeet-coreml": "^2.2.0"
-  },
-  "prettier": {
-    "semi": false,
-    "printWidth": 120,
-    "trailingComma": "all"
   }
 }
